@@ -46,12 +46,7 @@ Weather Tracker Interface includes:
 
 This project uses OpenWeatherMap API.
 
-### Steps to get your API Key:
 
-1. Go to: https://openweathermap.org/
-2. Create a free account
-3. Generate your API key
-4. Replace this line in the script:
 
 ```javascript
-let API_KEY = "YOUR_API_KEY_HERE"
+let API_KEY = "af9f63c59a649f27d602b96a43d0bd14"
