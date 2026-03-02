@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+    * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    min-height: 100vh;
+    padding: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: #fff;
+}
+
+/* Title */
+h1 {
+    font-size: 2rem;
+    margin-bottom: 30px;
+    font-weight: 600;
+    letter-spacing: 1px;
+}
+
+/* Main Layout */
+#main-layout {
+    display: flex;
+    gap: 25px;
+    width: 100%;
+    max-width: 1000px;
+}
+
+/* Glass Card Effect */
+#search-main-container,
+#weather-info-container {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(12px);
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+/* Section Titles */
+h3 {
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+    font-weight: 600;
+    opacity: 0.9;
+}
+
+/* Form */
+form {
+    display: flex;
+    gap: 10px;
+}
+
+form input {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    font-size: 0.9rem;
+}
+
+form button {
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: none;
+    background: #ff7b00;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+form button:hover {
+    background: #ff9500;
+    transform: scale(1.05);
+}
+
+/* History Pills */
+#searched-cities-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.history-pill {
+    background: #ffffff;
+    color: #2a5298;
+    border: none;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.history-pill:hover {
+    background: #ff7b00;
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+/* Weather Table */
+.weather-card {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+.weather-card tr {
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+}
+
+.weather-card td {
+    padding: 10px;
+    font-size: 0.9rem;
+}
+
+.weather-card td:first-child {
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+.weather-card td:last-child {
+    text-align: right;
+}
+
+/* Error */
+.error-msg {
+    color: #ffb3b3;
+    font-weight: 500;
+    padding: 8px 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    #main-layout {
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+
+<body>
+    <h1>🌥️Async Weather Tracker</h1>
+    <div id="main-layout">
+        <div id="search-main-container">
+            <div id="search-city-box">
+                <h3>Search City</h3>
+                <form action="">
+                    <input type="text" name="" id="city">
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+            <div id="search-history-box">
+                <h3>Search History</h3>
+                <div id="searched-cities-box">
+
+                </div>
+            </div>
+        </div>
+
+        <div id="weather-info-container">
+            <h3>Weather Info</h3>
+            <div id="city-weather-container">
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        let API_KEY = "af9f63c59a649f27d602b96a43d0bd14"
+        let city = document.querySelector("#city")
+        let form = document.querySelector("form")
+        let weather = document.querySelector("#city-weather-container")
+
+        function getHistory() {
+            return JSON.parse(localStorage.getItem("weatherHistory")) || []
+        }
+
+        function saveToHistory(cityName) {
+            let history = getHistory()
+            cityName = cityName.trim()
+            history = history.filter(c => c.toLowerCase() !== cityName.toLowerCase())
+            history.unshift(cityName)
+            if (history.length > 10) history = history.slice(0, 10)
+            localStorage.setItem("weatherHistory", JSON.stringify(history))
+            renderHistory()
+        }
+
+        function renderHistory() {
+            let box = document.querySelector("#searched-cities-box")
+            let history = getHistory()
+            box.innerHTML = ""
+            history.forEach(cityName => {
+                let pill = document.createElement("button")
+                pill.textContent = cityName
+                pill.classList.add("history-pill")
+                pill.addEventListener("click", () => {
+                    city.value = cityName
+                    getWeather(cityName)
+                })
+                box.appendChild(pill)
+            })
+        }
+
+
+        async function getWeather(city) {
+            try {
+                let response = await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`)
+                let data = await response.json()
+
+                if (data.cod !== 200) {
+                    weather.innerHTML = `<p class="error-msg">City not found</p>`
+                    return
+                }
+
+                let card = document.createElement('table')
+                card.classList.add("weather-card")
+                card.innerHTML = `
+                    <tr><td>City</td><td>${data.name}, ${data.sys.country}</td></tr>
+                    <tr><td>Temp</td><td>${data.main.temp} °C</td></tr>
+                    <tr><td>Weather</td><td>${data.weather[0].main}</td></tr>
+                    <tr><td>Humidity</td><td>${data.main.humidity}%</td></tr>
+                    <tr><td>Wind</td><td>${data.wind.speed} m/s</td></tr>`
+                weather.innerHTML = ""
+                weather.append(card)
+                console.log(data)
+
+                saveToHistory(data.name)
+
+            } catch (error) {
+                weather.innerHTML = `<p class="error-msg">Network error. Please try again.</p>`
+            }
+        }
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            getWeather(city.value)
+        })
+
+        renderHistory()
+
+    </script>
+
+</body>
+
+
+</html>
